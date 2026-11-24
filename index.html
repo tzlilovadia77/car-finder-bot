@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בוט חיפוש רכב</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:#eef2f7;color:#1c2733;height:100vh;height:100dvh;display:flex;flex-direction:column}
+  header{background:#1f4e79;color:#fff;padding:14px 16px}
+  header h1{margin:0;font-size:1.2rem}
+  header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+  #chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:85%;padding:10px 14px;border-radius:16px;line-height:1.5;white-space:pre-wrap}
+  .bot{background:#fff;align-self:flex-start;border-bottom-right-radius:4px}
+  .user{background:#2f80c8;color:#fff;align-self:flex-end;border-bottom-left-radius:4px}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start}
+  .quick button{border:1px solid #2f80c8;background:#fff;color:#2f80c8;border-radius:20px;padding:8px 16px;font-size:1rem;cursor:pointer}
+  .quick button:hover{background:#2f80c8;color:#fff}
+  .summary{background:#fff;border:2px solid #2f80c8;border-radius:14px;padding:14px;align-self:stretch}
+  .summary h2{margin:0 0 8px;font-size:1.05rem}
+  .summary ul{margin:0 0 10px;padding-inline-start:20px}
+  .summary button{background:#1f4e79;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:1rem;cursor:pointer}
+  form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #d5dde6}
+  input{flex:1;padding:12px;border:1px solid #b9c5d1;border-radius:10px;font-size:1rem;min-width:0}
+  form button{background:#2f80c8;color:#fff;border:0;border-radius:10px;padding:0 20px;font-size:1rem;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚗 בוט חיפוש רכב</h1>
+  <p>כמה שאלות קצרות, ואדע בדיוק איזה רכב לחפש לך</p>
+</header>
+<div id="chat" aria-live="polite"></div>
+<form id="form" autocomplete="off">
+  <input id="input" type="text" placeholder="כתבי כאן..." aria-label="הודעה">
+  <button type="submit">שלח</button>
+</form>
+
+<script>
+const KEY = 'carBotChat';
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+let state = load() || fresh();
+
+function fresh() { return { budget: null, seats: null, gear: null, messages: [] }; }
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+  // (גם הגישה ל-localStorage עצמו עטופה ב-try)
+}
+function save() {
+  // בחלק מהסביבות (חלונית תצוגה, קובץ מוגבל) localStorage חסום - אז פשוט לא שומרים
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+const fmt = n => n.toLocaleString('he-IL');
+
+// ---- הבנת הטקסט של הלקוח ----
+function parseGear(t) {
+  if (/אוטומט|אוטומטי|אוטומטית|automatic/i.test(t)) return 'אוטומטי';
+  if (/ידני|ידנית|מניואל|manual/i.test(t)) return 'ידני';
+  return null;
+}
+function parseSeats(t, pending) {
+  let m = t.match(/(\d)\s*(מושבים|מושב|מקומות|מקום|נוסעים)/);
+  if (m) return parseInt(m[1], 10);
+  if (pending === 'seats') {
+    m = t.match(/^\s*(\d)\s*$/);
+    if (m) return parseInt(m[1], 10);
+  }
+  return null;
+}
+function parseBudget(t, pending) {
+  const m = t.match(/(\d[\d,.]*)\s*(אלף|k|מיליון|מליון|m)?/i);
+  if (!m) return null;
+  let n = parseFloat(m[1].replace(/,/g, ''));
+  if (isNaN(n) || n <= 0) return null;
+  const unit = (m[2] || '').toLowerCase();
+  if (unit === 'אלף' || unit === 'k') n *= 1000;
+  else if (unit === 'מיליון' || unit === 'מליון' || unit === 'm') n *= 1000000;
+  else if (n < 1000) {
+    if (pending !== 'budget') return null;   // מספר קטן בלי יחידה נחשב תקציב רק כששואלים עליו
+    n *= 1000;                               // "150" = 150 אלף
+  }
+  return Math.round(n);
+}
+
+function pendingField() {
+  if (state.budget == null) return 'budget';
+  if (state.seats == null) return 'seats';
+  if (state.gear == null) return 'gear';
+  return null;
+}
+
+// ---- תגובת הבוט ----
+function handleUser(text) {
+  addMsg('user', text);
+  const pending = pendingField();
+  if (state.gear == null) state.gear = parseGear(text);
+  if (state.seats == null) {
+    state.seats = parseSeats(text, pending);
+    // הסר "5 מושבים" לפני חיפוש תקציב
+    text = text.replace(/(\d)\s*(מושבים|מושב|מקומות|מקום|נוסעים)/, ' ');
+  }
+  if (state.budget == null) state.budget = parseBudget(text, pending);
+  save();
+  nextStep(pending);
+}
+
+function nextStep(prevPending) {
+  const p = pendingField();
+  if (p === null) return finish();
+  const retry = p === prevPending;
+  const prefix = retry ? 'לא הצלחתי להבין. ' : '';
+  if (p === 'budget') ask(prefix + 'מה התקציב המקסימלי שלך לרכב? (למשל: 150 אלף)');
+  else if (p === 'seats') ask(prefix + 'כמה מושבים אתה צריך?', ['2', '4', '5', '7']);
+  else ask(prefix + 'הילוכים אוטומטיים או ידניים?', ['אוטומטי', 'ידני']);
+}
+
+function finish() {
+  addMsg('bot', 'מעולה, יש לי את כל מה שצריך! 🎉');
+  renderSummary();
+}
+
+function ask(text, quick) {
+  addMsg('bot', text);
+  if (quick) renderQuick(quick);
+}
+
+// ---- ציור על המסך ----
+function addMsg(from, text) {
+  state.messages.push({ from, text });
+  save();
+  drawMsg(from, text);
+}
+function drawMsg(from, text) {
+  clearQuick();
+  const d = document.createElement('div');
+  d.className = 'msg ' + from;
+  d.textContent = text;
+  chat.appendChild(d);
+  scroll();
+}
+function renderQuick(options) {
+  const box = document.createElement('div');
+  box.className = 'quick';
+  options.forEach(o => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = o;
+    b.onclick = () => handleUser(o);
+    box.appendChild(b);
+  });
+  chat.appendChild(box);
+  scroll();
+}
+function clearQuick() { chat.querySelectorAll('.quick').forEach(e => e.remove()); }
+function renderSummary() {
+  clearQuick();
+  chat.querySelectorAll('.summary').forEach(e => e.remove());
+  const s = document.createElement('div');
+  s.className = 'summary';
+  const h = document.createElement('h2');
+  h.textContent = '🔎 מה אתה מחפש';
+  const ul = document.createElement('ul');
+  [
+    'תקציב מקסימלי: ' + fmt(state.budget) + ' ₪',
+    'מספר מושבים: ' + state.seats,
+    'הילוכים: ' + state.gear
+  ].forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'התחל מחדש';
+  b.onclick = restart;
+  s.append(h, ul, b);
+  chat.appendChild(s);
+  scroll();
+}
+function scroll() { chat.scrollTop = chat.scrollHeight; }
+
+function restart() {
+  state = fresh();
+  save();
+  chat.innerHTML = '';
+  start();
+}
+
+function start() {
+  addMsg('bot', 'שלום! 👋 אני אעזור לך למצוא רכב מתאים. אשאל כמה שאלות קצרות.');
+  nextStep(null);
+}
+
+// ---- הפעלה ----
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = input.value.trim();
+  if (!t) return;
+  input.value = '';
+  handleUser(t);
+});
+
+if (state.messages.length === 0) {
+  start();
+} else {
+  state.messages.forEach(m => drawMsg(m.from, m.text));
+  const p = pendingField();
+  if (p === null) renderSummary();
+  else if (p === 'seats') renderQuick(['2', '4', '5', '7']);
+  else if (p === 'gear') renderQuick(['אוטומטי', 'ידני']);
+}
+</script>
+</body>
+</html>

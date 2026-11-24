@@ -1,0 +1,4 @@
+.env
+profiles/
+sessions.json
+__pycache__/
