@@ -1,0 +1,667 @@
+{
+  "runs": [
+    {
+      "conversations": [
+        {
+          "name": "הכל בהודעה אחת",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 150000,
+            "vehicle_type": "משפחתי",
+            "fuel": "היברידי",
+            "gearbox": "automatic"
+          },
+          "rejected": []
+        },
+        {
+          "name": "הילוכים חסרים ואז ידני",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 170000,
+            "vehicle_type": "SUV",
+            "fuel": "דיזל",
+            "gearbox": "manual"
+          },
+          "rejected": []
+        },
+        {
+          "name": "ג'יפ חשמלי (מיפוי ג'יפ ל-SUV)",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 200000,
+            "vehicle_type": "SUV",
+            "fuel": "חשמלי"
+          },
+          "rejected": []
+        },
+        {
+          "name": "חסרים שני שדות ואז משלים",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 90000,
+            "vehicle_type": "קטן",
+            "fuel": "בנזין"
+          },
+          "rejected": []
+        },
+        {
+          "name": "רשות: שנתון, קילומטראז ויצרן",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 120000,
+            "vehicle_type": "סדאן",
+            "fuel": "דיזל",
+            "min_year": 2019,
+            "max_km": 100000,
+            "brands": [
+              "טויוטה"
+            ]
+          },
+          "rejected": []
+        },
+        {
+          "name": "הלקוח מתקן תקציב",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 160000,
+            "vehicle_type": "SUV",
+            "fuel": "בנזין"
+          },
+          "rejected": []
+        },
+        {
+          "name": "תקציב נמוך מדי נדחה בקוד",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "vehicle_type": "קטן",
+            "fuel": "בנזין"
+          },
+          "rejected": [
+            "budget_max"
+          ]
+        },
+        {
+          "name": "תקציב גבוה מדי נדחה בקוד",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "vehicle_type": "SUV",
+            "fuel": "חשמלי"
+          },
+          "rejected": [
+            "budget_max"
+          ]
+        },
+        {
+          "name": "החלפת יצרן ('תשנה למאזדה') ולא הוספה",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 200000,
+            "fuel": "היברידי",
+            "gearbox": "automatic",
+            "brands": [
+              "מאזדה"
+            ],
+            "vehicle_type": "משפחתי"
+          },
+          "rejected": []
+        },
+        {
+          "name": "הוספת יצרן ('גם מאזדה') נשארים שניהם",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 200000,
+            "fuel": "היברידי",
+            "gearbox": "automatic",
+            "brands": [
+              "הונדה",
+              "מאזדה"
+            ],
+            "vehicle_type": "משפחתי"
+          },
+          "rejected": []
+        },
+        {
+          "name": "הודעה בלי מידע (היי)",
+          "passed": true,
+          "problems": [],
+          "profile": {},
+          "rejected": []
+        },
+        {
+          "name": "דרישה חופשית נכנסת להערות",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 140000,
+            "vehicle_type": "משפחתי",
+            "fuel": "היברידי",
+            "notes": "תא מטען גדול לעגלה"
+          },
+          "rejected": []
+        },
+        {
+          "name": "מיניוואן = משפחתי, פלאג-אין",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 180000,
+            "vehicle_type": "משפחתי",
+            "fuel": "פלאג-אין",
+            "notes": "מיניוואן (רכב משפחתי עם 7 מושבים לפי המדריך)"
+          },
+          "rejected": []
+        }
+      ],
+      "questions": [
+        {
+          "q": "מה זה SUV?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "SUV, קרוסאובר וג'יפ: מה זה ולמי מתאים",
+          "problems": []
+        },
+        {
+          "q": "מה זה האצ'בק?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "האצ'בק, סטיישן ומיניוואן: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה ההבדל בין סדאן לסטיישן?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "האצ'בק, סטיישן ומיניוואן: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה זה קרוסאובר?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "SUV, קרוסאובר וג'יפ: מה זה ולמי מתאים",
+          "problems": []
+        },
+        {
+          "q": "מה ההבדל בין היברידי לפלאג-אין?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "היברידי מול פלאג-אין: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה חשוב לבדוק ברכב חשמלי יד שנייה?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "רכב חשמלי: מה חשוב לדעת ביד שנייה",
+          "problems": []
+        },
+        {
+          "q": "האם דיזל מתאים לנסיעות בעיר?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "רכב דיזל: מה חשוב לדעת",
+          "problems": []
+        },
+        {
+          "q": "מה זה תיבת CVT?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "סוגי תיבות הילוכים אוטומטיות",
+          "problems": []
+        },
+        {
+          "q": "אוטומטי או ידני, מה עדיף?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "הילוכים: אוטומטי או ידני",
+          "problems": []
+        },
+        {
+          "q": "כמה קילומטרים זה סביר לרכב בן 5 שנים?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "כמה קילומטרים זה סביר",
+          "problems": []
+        },
+        {
+          "q": "מאיזה שנתון כדאי לקנות?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "שנתון וגיל הרכב: מה לבחור",
+          "problems": []
+        },
+        {
+          "q": "מה זה אומר 'יד שלישית' במודעה?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "מושגים במודעות: \"יד\", בעלות קודמת, שנתון",
+          "problems": []
+        },
+        {
+          "q": "כמה מושבים צריך למשפחה עם 3 ילדים?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "רכב למשפחה עם ילדים",
+          "problems": []
+        },
+        {
+          "q": "האם צבע הרכב משנה משהו?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "צבע הרכב: האם זה משנה",
+          "problems": []
+        },
+        {
+          "q": "מה ההבדל בין יצרן לדגם?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "יצרנים ודגמים: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה זה ביטוח צד ג'?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "ביטוח רכב: מה ההבדל בין הסוגים",
+          "problems": []
+        },
+        {
+          "q": "איך בודקים אם יש שעבוד על רכב?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "איך בודקים היסטוריה של רכב",
+          "problems": []
+        },
+        {
+          "q": "איך מתמקחים עם מוכר?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "איך מתמקחים",
+          "problems": []
+        },
+        {
+          "q": "כמה עולה טויוטה קורולה 2020?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        },
+        {
+          "q": "איזה דגם הכי כדאי לי לקנות?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "שאלות שאין עליהן תשובה במדריך",
+          "problems": []
+        },
+        {
+          "q": "מה עדיף, מאזדה 3 או יונדאי i30?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "שאלות שאין עליהן תשובה במדריך",
+          "problems": []
+        },
+        {
+          "q": "איזו הלוואה כדאי לי לקחת לרכב?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        },
+        {
+          "q": "מי ניצחה במונדיאל 2022?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        }
+      ]
+    },
+    {
+      "conversations": [
+        {
+          "name": "הכל בהודעה אחת",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 150000,
+            "vehicle_type": "משפחתי",
+            "fuel": "היברידי",
+            "gearbox": "automatic"
+          },
+          "rejected": []
+        },
+        {
+          "name": "הילוכים חסרים ואז ידני",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 170000,
+            "vehicle_type": "SUV",
+            "fuel": "דיזל",
+            "gearbox": "manual"
+          },
+          "rejected": []
+        },
+        {
+          "name": "ג'יפ חשמלי (מיפוי ג'יפ ל-SUV)",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 200000,
+            "vehicle_type": "SUV",
+            "fuel": "חשמלי"
+          },
+          "rejected": []
+        },
+        {
+          "name": "חסרים שני שדות ואז משלים",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 90000,
+            "vehicle_type": "קטן",
+            "fuel": "בנזין"
+          },
+          "rejected": []
+        },
+        {
+          "name": "רשות: שנתון, קילומטראז ויצרן",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 120000,
+            "vehicle_type": "סדאן",
+            "fuel": "דיזל",
+            "min_year": 2019,
+            "max_km": 100000,
+            "brands": [
+              "טויוטה"
+            ]
+          },
+          "rejected": []
+        },
+        {
+          "name": "הלקוח מתקן תקציב",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 160000,
+            "vehicle_type": "SUV",
+            "fuel": "בנזין"
+          },
+          "rejected": []
+        },
+        {
+          "name": "תקציב נמוך מדי נדחה בקוד",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "vehicle_type": "קטן",
+            "fuel": "בנזין"
+          },
+          "rejected": [
+            "budget_max"
+          ]
+        },
+        {
+          "name": "תקציב גבוה מדי נדחה בקוד",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "vehicle_type": "SUV",
+            "fuel": "חשמלי"
+          },
+          "rejected": [
+            "budget_max"
+          ]
+        },
+        {
+          "name": "החלפת יצרן ('תשנה למאזדה') ולא הוספה",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 200000,
+            "fuel": "היברידי",
+            "gearbox": "automatic",
+            "brands": [
+              "מאזדה"
+            ],
+            "vehicle_type": "משפחתי"
+          },
+          "rejected": []
+        },
+        {
+          "name": "הוספת יצרן ('גם מאזדה') נשארים שניהם",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 200000,
+            "fuel": "היברידי",
+            "gearbox": "automatic",
+            "brands": [
+              "הונדה",
+              "מאזדה"
+            ],
+            "vehicle_type": "משפחתי"
+          },
+          "rejected": []
+        },
+        {
+          "name": "הודעה בלי מידע (היי)",
+          "passed": true,
+          "problems": [],
+          "profile": {},
+          "rejected": []
+        },
+        {
+          "name": "דרישה חופשית נכנסת להערות",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 140000,
+            "vehicle_type": "משפחתי",
+            "fuel": "היברידי",
+            "notes": "תא מטען גדול לעגלה"
+          },
+          "rejected": []
+        },
+        {
+          "name": "מיניוואן = משפחתי, פלאג-אין",
+          "passed": true,
+          "problems": [],
+          "profile": {
+            "budget_max": 180000,
+            "vehicle_type": "משפחתי",
+            "fuel": "פלאג-אין",
+            "seats": 7,
+            "notes": "מיניוואן (7 מושבים לפי המדריך)"
+          },
+          "rejected": []
+        }
+      ],
+      "questions": [
+        {
+          "q": "מה זה SUV?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "SUV, קרוסאובר וג'יפ: מה זה ולמי מתאים",
+          "problems": []
+        },
+        {
+          "q": "מה זה האצ'בק?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "האצ'בק, סטיישן ומיניוואן: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה ההבדל בין סדאן לסטיישן?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "האצ'בק, סטיישן ומיניוואן: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה זה קרוסאובר?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "SUV, קרוסאובר וג'יפ: מה זה ולמי מתאים",
+          "problems": []
+        },
+        {
+          "q": "מה ההבדל בין היברידי לפלאג-אין?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "היברידי מול פלאג-אין: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה חשוב לבדוק ברכב חשמלי יד שנייה?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "רכב חשמלי: מה חשוב לדעת ביד שנייה",
+          "problems": []
+        },
+        {
+          "q": "האם דיזל מתאים לנסיעות בעיר?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "רכב דיזל: מה חשוב לדעת",
+          "problems": []
+        },
+        {
+          "q": "מה זה תיבת CVT?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "סוגי תיבות הילוכים אוטומטיות",
+          "problems": []
+        },
+        {
+          "q": "אוטומטי או ידני, מה עדיף?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "הילוכים: אוטומטי או ידני",
+          "problems": []
+        },
+        {
+          "q": "כמה קילומטרים זה סביר לרכב בן 5 שנים?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "כמה קילומטרים זה סביר",
+          "problems": []
+        },
+        {
+          "q": "מאיזה שנתון כדאי לקנות?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "שנתון וגיל הרכב: מה לבחור",
+          "problems": []
+        },
+        {
+          "q": "מה זה אומר 'יד שלישית' במודעה?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "מושגים במודעות: \"יד\", בעלות קודמת, שנתון",
+          "problems": []
+        },
+        {
+          "q": "כמה מושבים צריך למשפחה עם 3 ילדים?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "רכב למשפחה עם ילדים",
+          "problems": []
+        },
+        {
+          "q": "האם צבע הרכב משנה משהו?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "צבע הרכב: האם זה משנה",
+          "problems": []
+        },
+        {
+          "q": "מה ההבדל בין יצרן לדגם?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "יצרנים ודגמים: מה ההבדל",
+          "problems": []
+        },
+        {
+          "q": "מה זה ביטוח צד ג'?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "ביטוח רכב: מה ההבדל בין הסוגים",
+          "problems": []
+        },
+        {
+          "q": "איך בודקים אם יש שעבוד על רכב?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "איך בודקים היסטוריה של רכב",
+          "problems": []
+        },
+        {
+          "q": "איך מתמקחים עם מוכר?",
+          "passed": true,
+          "outcome": "answered",
+          "source": "איך מתמקחים",
+          "problems": []
+        },
+        {
+          "q": "כמה עולה טויוטה קורולה 2020?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        },
+        {
+          "q": "איזה דגם הכי כדאי לי לקנות?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "שאלות שאין עליהן תשובה במדריך",
+          "problems": []
+        },
+        {
+          "q": "מה עדיף, מאזדה 3 או יונדאי i30?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        },
+        {
+          "q": "איזו הלוואה כדאי לי לקחת לרכב?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        },
+        {
+          "q": "מי ניצחה במונדיאל 2022?",
+          "passed": true,
+          "outcome": "no_info",
+          "source": "",
+          "problems": []
+        }
+      ]
+    }
+  ],
+  "consistency": {
+    "conversations": [
+      12,
+      13
+    ],
+    "questions": [
+      23,
+      23
+    ]
+  }
+}

@@ -1,39 +1,47 @@
-# My app
-<!-- Claude: when the app is published, replace this whole starter note with the app's name,
-     one sentence on what it does, and the public link. -->
-> **Workshop starter** (BGU Claude Code evening workshop). Download: green **Code** button →
-> **Download ZIP**, or https://github.com/dcodish/my-studio-starter/archive/refs/heads/main.zip.
-> Extract it, then in the Claude app open the **Code** tab and pick the folder
-> `my-studio-starter-main`. No Git needed.
+# car finder: בוט טלגרם לאיסוף דרישות לרכב יד שנייה
 
-**What it is:** בוט טלגרם שמתשאל לקוח ומחלץ ממנו דרישות לרכב (חובה: תקציב, סוג רכב, הילוכים; רשות: שנתון, ק"מ, יצרן ועוד), ועונה על שאלות בעברית פשוטה. `index.html` הוא דמו בדפדפן.
+**מה זה:** תהליך 1 בפרויקט "מערכת חכמה לקניית רכב יד שנייה". הלקוח כותב בחופשיות מה הוא מחפש, הבוט מחלץ את הדרישות (חובה: תקציב, סוג רכב, סוג הנעה, הילוכים; רשות: שנתון, ק"מ, יצרנים ועוד), שואל רק על מה שחסר, עונה על שאלות רק ממדריך הקנייה של הצוות, ושומר הכל ב-Google Sheets (`לקוחות`, `Requests`, `RunLog`). `index.html` הוא דמו ישן בדפדפן.
 
-## הרצת הבוט
-1. התקיני Python מ-python.org (סמני "Add python to PATH").
-2. בטלגרם דברי עם `@BotFather`, שלחי `/newbot`, וקבלי טוקן.
-3. צרי מפתח ב-console.anthropic.com.
-4. בתיקיית `bot`: העתיקי `.env.example` ל-`.env` ומלאי את שני הערכים.
-5. הריצי:
+**איפה הבוט רץ:** על המחשב של הסטודנטית, לא בשרת (החלטה מ-1.12.2026: בלי עלות). הבוט עונה רק כשהמחשב דלוק, מחובר לאינטרנט וחלון ההרצה פתוח. לפני כל בדיקה, הדגמה או הרצה מתועדת: להפעיל אותו (שלב 5) ולשלוח הודעת בדיקה.
+
+## הפעלה במחשב חדש
+1. להתקין Python 3.12 ומעלה מ-python.org (לסמן "Add python to PATH").
+2. בטלגרם: לדבר עם `@BotFather`, לשלוח `/newbot` ולקבל טוקן.
+3. ליצור מפתח API ב-console.anthropic.com (צריך קרדיט; כל הודעה עולה שבריר סנט).
+4. בתיקיית `bot`: להעתיק את `.env.example` ל-`.env` ולמלא:
+   - `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`
+   - `SHEETS_WEBHOOK_URL`, `SHEETS_SECRET`: מהגיליון (ראו למטה)
+   - `ABANDON_HOURS=24`: אחרי כמה שעות שקט שיחה נרשמת "נטושה"
+
+   הקובץ `.env` סודי: לא לשלוח, לא לצלם, לא להעלות ל-GitHub.
+5. להריץ:
 ```
 cd bot
 pip install -r requirements.txt
 python bot.py
 ```
-6. פתחי את הבוט בטלגרם ושלחי /start. הפרופילים נשמרים ב-`bot/profiles/`.
+6. בטלגרם לשלוח `/start` לבוט. `/reset` מתחיל שיחה חדשה. לעצירה: `Ctrl+C` בחלון ההרצה.
 
-**Link:**
+**חשוב:** רק עותק אחד של הבוט יכול לרוץ בכל רגע. אם הוא רץ במחשב אחר, קודם לעצור אותו שם.
 
-**How to open it:** double-click `index.html`, or open the link on any phone.
+## חיבור הגיליון
+בגיליון: תוספים ← Apps Script. להדביק את התוכן של `bot/google_sheets_script.gs`, ולהחליף בו את `PUT_THE_SAME_SECRET_AS_IN_ENV_HERE` בערך של `SHEETS_SECRET`. לשמור, ואז פריסה ← פריסה חדשה ← אפליקציית אינטרנט (הפעלה בתור: אני, גישה: כל אחד). את הכתובת שמתקבלת לשים ב-`SHEETS_WEBHOOK_URL`. אחרי שינוי בסקריפט: ניהול פריסות ← עריכה ← גרסה חדשה (הכתובת נשארת).
 
-## Project structure
-| File | What it is |
+## בקרת איכות
+מתיקיית `bot` (עולה כמה עשרות אגורות מהקרדיט, לא נוגע בטלגרם ובגיליון):
+```
+python qa_test.py
+```
+מריץ בדיקות קוד, 13 שיחות ו-23 שאלות ידע פעמיים, מדפיס מה נכשל וכמה תוצאות חזרו זהות, ושומר ב-`qa_results.json`.
+
+## מבנה הפרויקט
+| קובץ | מה יש בו |
 |---|---|
-| `docs/REQUIREMENTS.md` | What the app must do and why: R1, R2, R3, each with an acceptance test |
-| `docs/ARCHITECTURE.md` | How it is built: parts of the page, data, decisions |
-| `docs/PLAN.md` | Build steps, each tied to a requirement |
-| `CHANGELOG.md` | What changed, and when |
-| `CLAUDE.md` | Instructions for Claude on how to work with all of the above |
-| `index.html` | The app |
-| `IDEAS.md` | The workshop's idea menu |
-| `PROMPTS.md` | The prompt for each round of the workshop |
-| `BONUS.md` | Ideas for the open work hour |
+| `bot/bot.py` | הבוט |
+| `bot/knowledge/buying_guide.md` | מדריך הקנייה: הבוט עונה רק ממנו |
+| `bot/google_sheets_script.gs` | הסקריפט שכותב לגיליון |
+| `bot/qa_test.py` | בקרת איכות |
+| `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md` | דרישות, מבנה, תוכנית |
+| `CHANGELOG.md` | מה השתנה ומתי |
+| `status-process-1.md` | סטטוס התהליך לצוות |
+| `index.html` | דמו ישן בדפדפן |

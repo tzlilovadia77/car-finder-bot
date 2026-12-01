@@ -33,13 +33,18 @@ log = logging.getLogger("carbot")
 client = AsyncAnthropic()  # קורא את ANTHROPIC_API_KEY מהסביבה
 
 # ---------------- הגדרת השדות ----------------
+# שדות החובה לפי תוכנית הצוות: תקציב, סוג רכב, סוג הנעה
 MANDATORY = {
     "budget_max": "מה התקציב המקסימלי שלך לקניית הרכב (בש\"ח)?",
-    "vehicle_type": "איזה סוג רכב אתה מחפש? (למשל: קטן לעיר, משפחתי, ג'יפ, מיניוואן). "
+    "vehicle_type": "איזה סוג רכב מתאים לך? קטן, משפחתי, סדאן או SUV. "
                     "אם לא בטוח, שאל אותי ואסביר.",
-    "gearbox": "הילוכים אוטומטיים או ידניים? אם לא בטוח, שאל אותי ואסביר.",
+    "fuel": "איזה סוג הנעה? בנזין, היברידי, פלאג-אין, חשמלי או דיזל. "
+            "אם לא בטוח, שאל אותי ואסביר.",
+    "gearbox": "איזה הילוכים אתה מעדיף? אוטומטי או ידני. "
+               "אם לא בטוח, שאל אותי ואסביר.",
 }
-MANDATORY_LABELS = {"budget_max": "תקציב", "vehicle_type": "סוג רכב", "gearbox": "הילוכים"}
+MANDATORY_LABELS = {"budget_max": "תקציב", "vehicle_type": "סוג רכב", "fuel": "סוג הנעה",
+                    "gearbox": "הילוכים"}
 OPTIONAL_LABELS = {
     "seats": "מספר מושבים",
     "min_year": "שנתון מינימלי",
@@ -47,11 +52,45 @@ OPTIONAL_LABELS = {
     "brands": "יצרנים מועדפים",
     "models": "דגמים מועדפים",
     "size": "גודל רכב",
-    "fuel": "סוג דלק",
     "color": "צבע",
     "notes": "הערות נוספות",
 }
 GEARBOX_HE = {"automatic": "אוטומטי", "manual": "ידני"}
+
+# ---------------- כללים קבועים (קוד, לא מודל) ----------------
+# הרשימות והטווחים לפי מסמך התיאום עם תהליך 4. אותו כתיב בדיוק.
+CAR_TYPES = ["קטן", "משפחתי", "סדאן", "SUV"]
+FUELS = ["בנזין", "היברידי", "פלאג-אין", "חשמלי", "דיזל"]
+BUDGET_MIN, BUDGET_MAX = 20000, 1000000
+YEAR_MIN = 2000
+REJECT_MSG = {
+    "budget_max": f"התקציב צריך להיות בין {BUDGET_MIN:,} ל-{BUDGET_MAX:,} ₪.",
+    "vehicle_type": "סוג הרכב צריך להיות אחד מ: " + ", ".join(CAR_TYPES) + ".",
+    "fuel": "סוג ההנעה צריך להיות אחד מ: " + ", ".join(FUELS) + ".",
+    "min_year": f"השנתון צריך להיות בין {YEAR_MIN} לשנה הנוכחית.",
+    "max_km": "הקילומטראז צריך להיות מספר חיובי.",
+    "seats": "מספר המושבים צריך להיות בין 2 ל-9.",
+}
+
+
+def valid(key: str, val) -> bool:
+    """הבדיקה הקבועה אחרי שלב ה-AI: רק ערך שעובר אותה נשמר."""
+    is_num = isinstance(val, (int, float)) and not isinstance(val, bool)
+    if key == "budget_max":
+        return is_num and BUDGET_MIN <= val <= BUDGET_MAX
+    if key == "vehicle_type":
+        return val in CAR_TYPES
+    if key == "fuel":
+        return val in FUELS
+    if key == "min_year":
+        return is_num and YEAR_MIN <= val <= time.localtime().tm_year
+    if key == "max_km":
+        return is_num and val > 0
+    if key == "seats":
+        return is_num and 2 <= val <= 9
+    if key == "gearbox":
+        return val in GEARBOX_HE
+    return True
 
 EXTRACT_TOOL = {
     "name": "update_profile",
@@ -62,26 +101,34 @@ EXTRACT_TOOL = {
             "budget_max": {"type": ["number", "null"],
                            "description": "תקציב מקסימלי בש\"ח כמספר מלא (150 אלף = 150000). null אם לא נאמר."},
             "vehicle_type": {"type": ["string", "null"],
-                             "description": "סוג הרכב כפי שהלקוח תיאר (קטן, משפחתי, ג'יפ, מיניוואן, טנדר...). null אם לא נאמר."},
+                             "description": "סוג הרכב, רק אחד מ: קטן, משפחתי, סדאן, SUV "
+                                            "(ג'יפ/קרוסאובר/שטח = SUV, מיניוואן/סטיישן = משפחתי, רכב עירוני = קטן). "
+                                            "null אם לא נאמר או לא ברור."},
             "gearbox": {"type": ["string", "null"], "enum": ["automatic", "manual", None]},
             "seats": {"type": ["integer", "null"]},
             "min_year": {"type": ["integer", "null"]},
             "max_km": {"type": ["integer", "null"]},
             "brands": {"type": ["array", "null"], "items": {"type": "string"}},
+            "replace_brands_models": {"type": "boolean",
+                                      "description": "true רק אם הלקוח מחליף יצרנים/דגמים שאמר קודם ('תשנה ל...', "
+                                                     "'במקום...', 'רק...'). false אם הוא מוסיף ('גם...') או אם אמר אותם לראשונה."},
             "models": {"type": ["array", "null"], "items": {"type": "string"}},
             "size": {"type": ["string", "null"]},
-            "fuel": {"type": ["string", "null"]},
+            "fuel": {"type": ["string", "null"],
+                     "description": "סוג הנעה/דלק, רק אחד מ: בנזין, היברידי, פלאג-אין, חשמלי, דיזל. null אם לא נאמר."},
             "color": {"type": ["string", "null"]},
             "notes": {"type": ["string", "null"],
                       "description": "כל דרישה אחרת שלא מתאימה לשדות (למשל: חיסכוני, תא מטען גדול)."},
             "user_asked_question": {"type": "boolean",
                                     "description": "האם הלקוח שאל שאלה או ביקש הסבר/עזרה."},
             "answer": {"type": ["string", "null"],
-                       "description": "אם הלקוח שאל שאלה: תשובה קצרה בעברית פשוטה בלי מונחים מקצועיים. אחרת null."},
-            "confirms_summary": {"type": "boolean",
-                                 "description": "true רק אם הבוט כבר שלח סיכום והלקוח אישר אותו."},
+                       "description": "אם הלקוח שאל שאלה: תשובה קצרה בעברית פשוטה, רק ממה שכתוב במדריך. "
+                                      "אם התשובה לא במדריך: null."},
+            "answer_source": {"type": ["string", "null"],
+                              "description": "הכותרת המדויקת של סעיף המדריך שממנו לקחת את התשובה "
+                                             "(הטקסט אחרי ##). null אם אין תשובה."},
         },
-        "required": ["user_asked_question", "confirms_summary"],
+        "required": ["user_asked_question"],
     },
 }
 
@@ -89,9 +136,41 @@ SYSTEM = """אתה עוזר בבוט טלגרם שאוסף דרישות של א�
 תפקידך כאן: לחלץ דרישות מההודעה האחרונה בלבד, דרך הכלי update_profile.
 - מלא רק שדות שההודעה אומרת במפורש או משתמעת מהם בבירור; כל השאר null.
 - אל תמציא ערכים. אם הלקוח מתקן משהו שאמר קודם, החזר את הערך החדש.
-- אם הלקוח שואל שאלה (למשל "מה ההבדל בין אוטומט לידני?"), כתוב ב-answer תשובה קצרה (עד 4 משפטים)
-  בעברית פשוטה, ברורה, בלי ז'רגון, ובלי להמליץ על מוצר או מכירה ספציפיים.
-- מושבים/גודל/דלק וכו' הם דרישות רשות; לעולם אל תתעקש עליהן."""
+- אם הלקוח שואל שאלה (למשל "מה ההבדל בין היברידי לפלאג-אין?"), ענה **רק מתוך מדריך הקנייה** שמופיע למטה
+  בתגית <guide>. כתוב ב-answer תשובה קצרה (עד 4 משפטים) בעברית פשוטה, וב-answer_source את כותרת הסעיף
+  המדויקת. אם כמה סעיפים מתאימים, בחר את הסעיף הכי ספציפי לשאלה (למשל "רכב דיזל: מה חשוב לדעת" לשאלה על דיזל).
+- אם התשובה לא כתובה במדריך, אל תענה מהידע הכללי שלך: answer=null, answer_source=null, user_asked_question=true.
+- לעולם אל תמליץ על דגם מסוים ואל תמציא מחירים.
+- אל תעתיק לתשובה את שורות "מקור:" שבמדריך. הן לתיעוד שלנו, לא ללקוח.
+- מושבים/גודל/שנתון וכו' הם דרישות נוספות; לעולם אל תתעקש עליהן.
+- הילוכים: רק automatic (אוטומטי) או manual (ידני). אם לא נאמר במפורש, null.
+- לעולם אל תשתמש בלקוח במילים "חובה" או "רשות".
+- מספרים תמיד כמספר מלא: "בערך 100 אלף" = 100000.
+- סוג רכב וסוג הנעה רק מהרשימות שבכלי, באותו כתיב בדיוק."""
+
+# ---------------- מדריך הקנייה (מאגר הידע) ----------------
+GUIDE_FILE = HERE / "knowledge" / "buying_guide.md"
+GUIDE_TEXT = GUIDE_FILE.read_text(encoding="utf-8") if GUIDE_FILE.exists() else ""
+# הכותרות של הסעיפים: הבוט חייב לציין אחת מהן כמקור לכל תשובה
+GUIDE_SECTIONS = [ln[3:].strip() for ln in GUIDE_TEXT.splitlines() if ln.startswith("## ")]
+NO_INFO = ("על זה אין לי מידע במדריך שלנו, ואני לא רוצה לנחש. "
+           "כדאי לשאול איש מקצוע, למשל מכון בדיקה, מוסך או סוכן ביטוח.")
+
+
+def norm(s) -> str:
+    return " ".join(str(s or "").replace("#", "").split())
+
+
+def checked_answer(data: dict) -> tuple[str | None, bool]:
+    """הבדיקה הקבועה אחרי שלב ה-AI לתשובות: תשובה נשלחת רק אם המודל ציין סעיף
+    שקיים במדריך. מחזיר (תשובה לשליחה או None, האם נדחתה)."""
+    if not data.get("user_asked_question") and not data.get("answer"):
+        return None, False
+    answer, source = data.get("answer"), norm(data.get("answer_source"))
+    if answer and source in {norm(h) for h in GUIDE_SECTIONS}:
+        return answer, False
+    return NO_INFO, bool(answer)   # הייתה תשובה בלי מקור תקין = נדחתה
+
 
 # ---------------- שמירת מצב ----------------
 SESSIONS_FILE = HERE / "sessions.json"
@@ -136,25 +215,51 @@ def missing_mandatory(profile: dict) -> list[str]:
     return [k for k in MANDATORY if profile.get(k) in (None, "", [])]
 
 
-def merge(profile: dict, extracted: dict) -> None:
-    """ערכים חדשים (לא null) דורסים ישנים. רשימות מתווספות."""
+def merge(profile: dict, extracted: dict) -> list[str]:
+    """ערכים חדשים (לא null) שעוברים את הבדיקה דורסים ישנים. רשימות מתווספות.
+    מחזיר את השדות שנדחו בבדיקה."""
+    rejected = []
     for key in list(MANDATORY) + list(OPTIONAL_LABELS):
         val = extracted.get(key)
         if val in (None, "", []):
             continue
+        if not valid(key, val):
+            rejected.append(key)
+            continue
+        if key in ("budget_max", "min_year", "max_km", "seats"):
+            val = int(val)
         if key in ("brands", "models"):
-            profile[key] = sorted(set(profile.get(key, [])) | set(val))
+            if extracted.get("replace_brands_models"):
+                profile[key] = sorted(set(val))       # הלקוח החליף: הרשימה החדשה במקום הישנה
+            else:
+                profile[key] = sorted(set(profile.get(key, [])) | set(val))
         elif key == "notes" and profile.get("notes"):
             if val not in profile["notes"]:
                 profile["notes"] += "; " + val
         else:
             profile[key] = val
+    return rejected
+
+
+# אישור הסיכום הוא החלטה קבועה בקוד, לא של המודל: רק הודעה שכולה מילת אישור מהרשימה
+APPROVE_WORDS = {
+    "מאושר", "מאשר", "מאשרת", "אישור", "אשר", "כן", "נכון", "הכל נכון", "הכול נכון",
+    "כן הכל נכון", "כן מאושר", "הכל מאושר", "הכל בסדר", "בסדר", "סבבה", "מצוין",
+    "אוקיי", "אוקי", "ok", "okay", "yes",
+}
+
+
+def is_approval(text: str) -> bool:
+    cleaned = "".join(ch if ch.isalnum() or ch.isspace() else " " for ch in (text or "").lower())
+    return " ".join(cleaned.split()) in APPROVE_WORDS
 
 
 def format_summary(profile: dict) -> str:
-    lines = ["הנה מה שהבנתי:", "", "חובה:"]
+    # בלי המילים "חובה" ו"רשות": הלקוח לא אמור להכיר את החלוקה הזו
+    lines = ["הנה מה שהבנתי:", ""]
     lines.append(f"• תקציב מקסימלי: {int(profile['budget_max']):,} ₪")
     lines.append(f"• סוג רכב: {profile['vehicle_type']}")
+    lines.append(f"• סוג הנעה: {profile['fuel']}")
     lines.append(f"• הילוכים: {GEARBOX_HE.get(profile['gearbox'], profile['gearbox'])}")
     extras = []
     for key, label in OPTIONAL_LABELS.items():
@@ -165,7 +270,7 @@ def format_summary(profile: dict) -> str:
             val = ", ".join(val)
         extras.append(f"• {label}: {val}")
     if extras:
-        lines += ["", "רשות:"] + extras
+        lines += extras
     lines += ["", "הכל נכון? כתוב \"מאושר\", או כתוב מה לשנות/להוסיף."]
     return "\n".join(lines)
 
@@ -180,7 +285,12 @@ async def extract(session: dict, text: str) -> dict:
     msg = await client.messages.create(
         model=MODEL,
         max_tokens=800,
-        system=SYSTEM,
+        # המדריך קבוע, ולכן נשמר במטמון (prompt caching) וזול יותר בכל הודעה
+        system=[
+            {"type": "text", "text": SYSTEM},
+            {"type": "text", "text": f"<guide>\n{GUIDE_TEXT}\n</guide>",
+             "cache_control": {"type": "ephemeral"}},
+        ],
         tools=[EXTRACT_TOOL],
         tool_choice={"type": "tool", "name": "update_profile"},
         messages=[{
@@ -191,7 +301,7 @@ async def extract(session: dict, text: str) -> dict:
     for block in msg.content:
         if block.type == "tool_use":
             return block.input
-    return {"user_asked_question": False, "confirms_summary": False}
+    return {"user_asked_question": False}
 
 
 # ---------------- Google Sheets (דרך Apps Script) ----------------
@@ -223,14 +333,35 @@ async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
         status = "חסר מידע חובה"
     else:
         status = "ממתין לאישור"
+    all_messages = " | ".join(session.get("messages", []))[-2000:]
+    # שורת Requests במבנה המוסכם עם תהליכים 2 ו-4.
+    # complete = כל שדות החובה ידועים ועברו בדיקה; אחרת incomplete.
+    req_status = "incomplete" if missing else "complete"
+    notes = all_messages if missing else (profile.get("notes") or all_messages)
+    request = {
+        "budget_max": profile.get("budget_max"),
+        "car_type": profile.get("vehicle_type"),
+        "fuel": profile.get("fuel"),
+        "min_year": profile.get("min_year"),
+        "max_km": profile.get("max_km"),
+        "brands": ";".join(profile.get("brands", [])),
+        "notes": notes,
+        "status": req_status,
+    }
+    run = {
+        "run_id": f"p1-{time.strftime('%Y%m%d-%H%M%S')}-{os.urandom(2).hex()}",
+        "errors": ", ".join(session.get("last_errors", [])),
+    }
     payload = {
         "secret": SHEETS_SECRET,
         "chat_id": str(chat_id),
         "status": status,
         "missing": [MANDATORY_LABELS[k] for k in missing],
         "last_message": last_message,
-        "all_messages": " | ".join(session.get("messages", []))[-2000:],
+        "all_messages": all_messages,
         "profile": {**profile, "gearbox": GEARBOX_HE.get(profile.get("gearbox"), profile.get("gearbox"))},
+        "request": request,
+        "run": run,
     }
     try:
         await asyncio.to_thread(_post_sheet, payload)
@@ -240,10 +371,8 @@ async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
 
 # ---------------- טלגרם ----------------
 WELCOME = (
-    "שלום! 👋 אני כאן לעזור לך למצוא רכב מתאים.\n"
-    "ספר לי במילים שלך איזה רכב אתה מחפש: תקציב, מה אתה צריך ממנו, וכל דבר שחשוב לך. "
-    "אין צורך להבין ברכבים, אפשר גם לשאול אותי כל שאלה.\n"
-    "לפתוח מחדש: /reset"
+    "שלום! אני car finder, הבוט שעומד לרשותך כדי למצוא את רכב חלומותיך! "
+    "אנא כתבו לי אילו דרישות או צרכים אתם רוצים ברכב החדש שלכם, ואני כבר אעשה את השאר."
 )
 
 
@@ -273,6 +402,7 @@ async def abandon_watcher():
             if (s.get("messages") and not s.get("confirmed") and not s.get("abandoned")
                     and now - s.get("last_activity", now) > ABANDON_HOURS * 3600):
                 s["abandoned"] = True
+                s["last_errors"] = []
                 save_sessions()
                 await sync_sheet(chat_id, s, s["messages"][-1])
 
@@ -293,30 +423,44 @@ async def handle_message(update: Update):
         data = await extract(session, text)
     except Exception:
         log.exception("Claude call failed")
+        session["last_errors"] = ["claude_api_error"]
         await update.message.reply_text("משהו השתבש אצלי, אפשר לנסות שוב בעוד רגע?")
         return
 
     profile = session["profile"]
     before = json.dumps(profile, sort_keys=True)
-    merge(profile, data)
+    rejected = merge(profile, data)
+    session["last_errors"] = [f"{k} rejected" for k in rejected]
+    answer, answer_rejected = checked_answer(data)
+    if answer_rejected:
+        session["last_errors"].append("answer_not_from_guide")
     changed = json.dumps(profile, sort_keys=True) != before
     if changed:
         session["confirmed"] = False
 
-    if data.get("answer"):
-        await update.message.reply_text(data["answer"])
+    # הודעה בלי שום מידע ("היי") בתחילת שיחה: הודעת פתיחה במקום "לא הצלחתי להבין"
+    if not changed and not rejected and not answer and not profile:
+        await update.message.reply_text(WELCOME)
+        return
+
+    if answer:
+        await update.message.reply_text(answer)
+
+    # ערך שנכשל בבדיקה הקבועה: מסבירים ללקוח ושואלים שוב
+    if rejected:
+        await update.message.reply_text(" ".join(REJECT_MSG.get(k, "") for k in rejected).strip())
 
     missing = missing_mandatory(profile)
     if missing:
         session["summary_sent"] = False
         key = missing[0]
         session["last_question"] = MANDATORY[key]
-        prefix = "" if (changed or data.get("answer")) else "לא הצלחתי להבין. "
+        prefix = "" if (changed or rejected or answer) else "לא הצלחתי להבין. "
         await update.message.reply_text(prefix + MANDATORY[key])
         return
 
     # כל דרישות החובה קיימות
-    if data.get("confirms_summary") and session["summary_sent"] and not changed:
+    if is_approval(text) and session["summary_sent"] and not changed:
         profile_path(chat_id).write_text(
             json.dumps(profile, ensure_ascii=False, indent=2), encoding="utf-8")
         session["last_question"] = None
