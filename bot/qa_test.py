@@ -180,7 +180,75 @@ def fingerprint(item: dict) -> str:
     return item["outcome"]
 
 
+class _Msg:
+    def __init__(self, text, out):
+        self.text, self.out = text, out
+
+    async def reply_text(self, t):
+        self.out.append(t)
+
+
+class _Upd:
+    """Update מזויף: אוסף את מה שהבוט עונה, בלי טלגרם ובלי API."""
+    class _Chat:
+        id = 999000111
+
+    def __init__(self, text, out):
+        self.message = _Msg(text, out)
+        self.effective_chat = self._Chat()
+
+
+def conversation_flow_checks() -> None:
+    """בדיקות זרימה בלי עלות: אישור רק כתגובה ישירה לסיכום, ושיחה חדשה אחרי /reset."""
+    cid = _Upd._Chat.id
+    full = {"budget_max": 90000, "vehicle_type": "סדאן", "fuel": "דיזל", "gearbox": "manual"}
+    canned = {}
+
+    async def fake_extract(session, text):
+        return {"user_asked_question": False, **canned}
+
+    real_extract = bot.extract
+    bot.extract = fake_extract
+    results = []
+
+    async def say(text, extra=None):
+        canned.clear(); canned.update(extra or {})
+        out = []
+        await bot.handle_message(_Upd(text, out))
+        return out, bot.sessions[cid]
+
+    try:
+        # 1. הבאג שנמצא: "אוקיי" אחרי שאלה (סיכום כבר נשלח, אבל לא עכשיו) לא מאשר
+        bot.sessions[cid] = {**bot.blank(), "profile": dict(full), "summary_sent": True,
+                             "awaiting_approval": False, "messages": ["x"]}
+        out, s = asyncio.run(say("אוקיי"))
+        results.append(("אוקיי בלי סיכום פתוח לא מאשר", not s["confirmed"] and any("הנה מה שהבנתי" in o for o in out)))
+        # 2. שאלה אחרי סיכום: עונים ושולחים שוב את הסיכום
+        bot.sessions[cid] = {**bot.blank(), "profile": dict(full), "summary_sent": True,
+                             "awaiting_approval": True, "messages": ["x"]}
+        out, s = asyncio.run(say("כמה עולה קורולה?", {"user_asked_question": True}))
+        results.append(("שאלה אחרי סיכום: תשובה וסיכום חדש", len(out) == 2 and "הנה מה שהבנתי" in out[-1] and s["awaiting_approval"]))
+        # 3. אישור ישיר אחרי הסיכום החדש מאשר
+        out, s = asyncio.run(say("אוקיי"))
+        results.append(("אישור ישיר אחרי סיכום מאשר", s["confirmed"]))
+        # 4. אחרי אישור, "אוקיי" נוסף לא פותח סיכום חדש
+        out, s = asyncio.run(say("אוקיי"))
+        results.append(("אחרי אישור: אוקיי לא שולח סיכום", s["confirmed"] and not any("הנה מה שהבנתי" in o for o in out)))
+        # 5. /reset מחליף את מזהה השיחה
+        before = s["conv_id"]
+        out = []
+        asyncio.run(bot.reset(_Upd("/reset", out), None))
+        results.append(("/reset יוצר מזהה שיחה חדש", bot.sessions[cid]["conv_id"] != before))
+    finally:
+        bot.extract = real_extract
+        bot.sessions.pop(cid, None)
+        bot.profile_path(cid).unlink(missing_ok=True)
+    bad = [name for name, ok in results if not ok]
+    print("בדיקות זרימת שיחה:", "עברו (5/5)" if not bad else f"נכשלו: {bad}")
+
+
 def offline_checks() -> None:
+    conversation_flow_checks()
     """בדיקות קוד בלבד (בלי API ובלי עלות): אישור סיכום הוא כלל קבוע."""
     yes = ["מאושר", "מאושר!", "  כן  ", "כן, הכל נכון", "OK", "הכל נכון."]
     no = ["כן אבל תשנה את התקציב ל-100 אלף", "לא", "מאושר אבל רוצה אוטומטי", "", "מה זה היברידי?"]

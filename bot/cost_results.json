@@ -1,0 +1,163 @@
+{
+  "summary": {
+    "messages_per_conversation": 5,
+    "avg_cost_per_message_usd": 0.00048,
+    "avg_cost_per_conversation_usd": 0.0024,
+    "cost_100_conversations_usd": 0.24,
+    "cost_100_messages_usd": 0.048,
+    "first_message_with_cache_write_usd": 0.002736,
+    "avg_seconds_per_message": 1.0,
+    "max_seconds_per_message": 1.37,
+    "prices_per_million_tokens": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_write_x": 1.25,
+      "cache_read_x": 0.1
+    },
+    "model": "claude-haiku-5-5",
+    "measured_at": "2026-12-02 00:08"
+  },
+  "conversations": [
+    [
+      {
+        "message": "היי",
+        "seconds": 1.05,
+        "input": 284,
+        "cache_write": 21509,
+        "cache_read": 0,
+        "output": 37,
+        "cost_usd": 0.002735525
+      },
+      {
+        "message": "אני מחפשת ג'יפ היברידי עד 150 אלף, משנת 2019 ומעלה",
+        "seconds": 1.12,
+        "input": 320,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 197,
+        "cost_usd": 0.00034559000000000006
+      },
+      {
+        "message": "מה ההבדל בין היברידי לפלאג-אין?",
+        "seconds": 1.33,
+        "input": 361,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 278,
+        "cost_usd": 0.00039019000000000006
+      },
+      {
+        "message": "אוטומטי",
+        "seconds": 0.75,
+        "input": 345,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 90,
+        "cost_usd": 0.00029459
+      },
+      {
+        "message": "מאושר",
+        "seconds": 0.69,
+        "input": 354,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 64,
+        "cost_usd": 0.00028249
+      }
+    ],
+    [
+      {
+        "message": "היי",
+        "seconds": 1.13,
+        "input": 284,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 37,
+        "cost_usd": 0.00026199000000000003
+      },
+      {
+        "message": "אני מחפשת ג'יפ היברידי עד 150 אלף, משנת 2019 ומעלה",
+        "seconds": 1.14,
+        "input": 320,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 212,
+        "cost_usd": 0.00035309
+      },
+      {
+        "message": "מה ההבדל בין היברידי לפלאג-אין?",
+        "seconds": 1.35,
+        "input": 346,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 278,
+        "cost_usd": 0.0003886900000000001
+      },
+      {
+        "message": "אוטומטי",
+        "seconds": 0.8,
+        "input": 330,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 90,
+        "cost_usd": 0.00029309000000000003
+      },
+      {
+        "message": "מאושר",
+        "seconds": 0.68,
+        "input": 340,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 64,
+        "cost_usd": 0.00028109
+      }
+    ],
+    [
+      {
+        "message": "היי",
+        "seconds": 1.08,
+        "input": 284,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 37,
+        "cost_usd": 0.00026199000000000003
+      },
+      {
+        "message": "אני מחפשת ג'יפ היברידי עד 150 אלף, משנת 2019 ומעלה",
+        "seconds": 1.05,
+        "input": 320,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 190,
+        "cost_usd": 0.00034209
+      },
+      {
+        "message": "מה ההבדל בין היברידי לפלאג-אין?",
+        "seconds": 1.37,
+        "input": 346,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 278,
+        "cost_usd": 0.0003886900000000001
+      },
+      {
+        "message": "אוטומטי",
+        "seconds": 0.76,
+        "input": 330,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 90,
+        "cost_usd": 0.00029309000000000003
+      },
+      {
+        "message": "מאושר",
+        "seconds": 0.7,
+        "input": 340,
+        "cache_write": 0,
+        "cache_read": 21509,
+        "output": 64,
+        "cost_usd": 0.00028109
+      }
+    ]
+  ]
+}

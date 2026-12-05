@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1050" viewBox="0 0 960 1050" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .t  { font-size: 18px; fill: #1a1a1a; text-anchor: middle; direction: rtl; unicode-bidi: plaintext; }
+      .s  { font-size: 15px; fill: #333; text-anchor: middle; direction: rtl; unicode-bidi: plaintext; }
+      .h  { font-size: 22px; font-weight: bold; fill: #1a1a1a; text-anchor: middle; direction: rtl; }
+      .l  { font-size: 16px; fill: #444; text-anchor: middle; direction: rtl; font-weight: bold; }
+      .ln { stroke: #444; stroke-width: 2; fill: none; marker-end: url(#a); }
+      .ln0 { stroke: #444; stroke-width: 2; fill: none; }
+      .in   { fill: #eeeeee; stroke: #777; stroke-width: 1.5; }
+      .code { fill: #dbe9f7; stroke: #2f6db3; stroke-width: 1.5; }
+      .ai   { fill: #fde3c8; stroke: #d0761f; stroke-width: 1.5; }
+      .chk  { fill: #d9f0dc; stroke: #2e8b47; stroke-width: 1.5; }
+      .out  { fill: #ece3f6; stroke: #7a4fb0; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="1050" fill="#ffffff"/>
+  <text class="h" x="480" y="34">תהליך 1: בוט טלגרם לאיסוף דרישות לרכב</text>
+
+  <!-- 1 input -->
+  <rect class="in" x="330" y="60" width="300" height="50" rx="10"/>
+  <text class="t" x="480" y="91">לקוח שולח הודעה בטלגרם</text>
+  <path class="ln" d="M480,110 V140"/>
+
+  <!-- 2 code: save -->
+  <rect class="code" x="300" y="140" width="360" height="50" rx="10"/>
+  <text class="t" x="480" y="171">קוד: שמירת ההודעה ברשימת השיחה</text>
+  <path class="ln" d="M480,190 V220"/>
+
+  <!-- 3 AI -->
+  <rect class="ai" x="250" y="220" width="460" height="74" rx="10"/>
+  <text class="t" x="480" y="250">AI: ‏Claude Haiku 5.5 מחלץ שדות למבנה קבוע</text>
+  <text class="s" x="480" y="276">ואם נשאלה שאלה, עונה רק ממדריך הקנייה ומציין סעיף</text>
+  <!-- guide side box -->
+  <rect class="in" x="750" y="226" width="190" height="62" rx="10"/>
+  <text class="s" x="845" y="252">מדריך הקנייה</text>
+  <text class="s" x="845" y="274">(54 סעיפים עם מקורות)</text>
+  <path class="ln" d="M750,257 H714"/>
+  <path class="ln" d="M480,294 V324"/>
+
+  <!-- 4 check -->
+  <rect class="chk" x="250" y="324" width="460" height="74" rx="10"/>
+  <text class="t" x="480" y="354">בדיקה קבועה בקוד (valid): טווחים ורשימות סגורות</text>
+  <text class="s" x="480" y="380">ובדיקת תשובה (checked_answer): רק אם הסעיף קיים במדריך</text>
+  <!-- fail branch -->
+  <path class="ln" d="M250,361 H210"/>
+  <rect class="code" x="20" y="320" width="190" height="84" rx="10"/>
+  <text class="s" x="115" y="346">נכשל: הערך לא נשמר,</text>
+  <text class="s" x="115" y="368">הסבר ללקוח,</text>
+  <text class="s" x="115" y="390">שגיאה נרשמת ב-RunLog</text>
+  <text class="l" x="230" y="352">נכשל</text>
+  <path class="ln" d="M480,398 V432"/>
+  <text class="l" x="510" y="420">עבר</text>
+
+  <!-- 5 decision missing -->
+  <polygon class="code" points="480,432 680,486 480,540 280,486"/>
+  <text class="t" x="480" y="482">קוד: חסר אחד מארבעת</text>
+  <text class="s" x="480" y="504">שדות החובה?</text>
+  <path class="ln" d="M280,486 H210"/>
+  <text class="l" x="245" y="476">כן</text>
+  <rect class="code" x="20" y="456" width="190" height="60" rx="10"/>
+  <text class="s" x="115" y="482">שאלה קבועה מראש</text>
+  <text class="s" x="115" y="504">על השדה החסר הראשון</text>
+  <!-- loop back to customer -->
+  <path class="ln" d="M20,486 H8 V85 H326"/>
+  <path class="ln0" d="M20,362 H8"/>
+  <path class="ln" d="M480,540 V572"/>
+  <text class="l" x="505" y="562">לא</text>
+
+  <!-- 6 summary -->
+  <rect class="code" x="300" y="572" width="360" height="50" rx="10"/>
+  <text class="t" x="480" y="603">קוד: שליחת סיכום הדרישות ללקוח</text>
+  <path class="ln" d="M480,622 V654"/>
+
+  <!-- 7 approval decision -->
+  <polygon class="chk" points="480,654 720,714 480,774 240,714"/>
+  <text class="t" x="480" y="708">קוד (is_approval): ההודעה היא</text>
+  <text class="s" x="480" y="730">מילת אישור ולא השתנה דבר?</text>
+  <path class="ln" d="M720,714 H950 V85 H634"/>
+  <text class="l" x="760" y="704">לא</text>
+  <text class="s" x="860" y="400">שינוי או</text>
+  <text class="s" x="860" y="420">הודעה חדשה</text>
+  <path class="ln" d="M480,774 V806"/>
+  <text class="l" x="505" y="796">כן</text>
+
+  <!-- 8 approved -->
+  <rect class="out" x="330" y="806" width="300" height="50" rx="10"/>
+  <text class="t" x="480" y="837">סטטוס "מאושר", פרופיל נשמר</text>
+
+  <!-- 9 sheet write (after every message) -->
+  <rect class="out" x="200" y="900" width="560" height="74" rx="10"/>
+  <text class="t" x="480" y="930">אחרי כל הודעה: קוד (Apps Script) כותב לגיליון Google</text>
+  <text class="s" x="480" y="956">Requests (לתהליכים 2 ו-4) · לקוחות · RunLog · יומן</text>
+  <path class="ln" d="M480,856 V896"/>
+
+  <!-- timer -->
+  <rect class="code" x="20" y="900" width="160" height="74" rx="10"/>
+  <text class="s" x="100" y="930">טיימר בקוד: 24 שעות</text>
+  <text class="s" x="100" y="952">בלי תשובה = "נטושה"</text>
+  <path class="ln" d="M180,937 H196"/>
+
+  <!-- legend -->
+  <rect class="ai" x="700" y="1010" width="24" height="18" rx="3"/><text class="s" x="790" y="1024">מודל AI</text>
+  <rect class="code" x="520" y="1010" width="24" height="18" rx="3"/><text class="s" x="610" y="1024">קוד / כלל קבוע</text>
+  <rect class="chk" x="330" y="1010" width="24" height="18" rx="3"/><text class="s" x="420" y="1024">בדיקה אחרי AI</text>
+  <rect class="out" x="150" y="1010" width="24" height="18" rx="3"/><text class="s" x="240" y="1024">פלט</text>
+</svg>

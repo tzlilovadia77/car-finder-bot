@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .t  { font-size: 17px; font-weight: bold; fill: #1F2733; text-anchor: middle; direction: rtl; unicode-bidi: plaintext; }
+      .s  { font-size: 13.5px; fill: #333; text-anchor: middle; direction: rtl; unicode-bidi: plaintext; }
+      .l  { font-size: 13px; fill: #444; text-anchor: middle; direction: rtl; unicode-bidi: plaintext; }
+      .h  { font-size: 22px; font-weight: bold; fill: #1F3A5F; text-anchor: middle; direction: rtl; }
+      .ln { stroke: #555; stroke-width: 2; fill: none; marker-end: url(#a); }
+      .lb { stroke: #555; stroke-width: 2; fill: none; marker-end: url(#a); marker-start: url(#a); }
+      .ext  { fill: #EEEEEE; stroke: #777; stroke-width: 1.5; }
+      .code { fill: #DBE9F7; stroke: #2F6DB3; stroke-width: 1.5; }
+      .ai   { fill: #FDE3C8; stroke: #D0761F; stroke-width: 1.5; }
+      .data { fill: #ECE3F6; stroke: #7A4FB0; stroke-width: 1.5; }
+      .zone { fill: #F7F9FC; stroke: #9AA8BC; stroke-width: 1.2; stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+  <rect width="1000" height="700" fill="#FFFFFF"/>
+  <text class="h" x="500" y="36">ארכיטקטורת תהליך 1: מה מחובר למה, ואיפה פועל ה-AI</text>
+
+  <!-- customer & telegram (right) -->
+  <rect class="ext" x="800" y="90" width="170" height="64" rx="10"/>
+  <text class="t" x="885" y="118">לקוח</text>
+  <text class="s" x="885" y="140">אפליקציית טלגרם</text>
+  <rect class="ext" x="800" y="230" width="170" height="64" rx="10"/>
+  <text class="t" x="885" y="258">Telegram Bot API</text>
+  <text class="s" x="885" y="280">שרתי טלגרם (חינמי)</text>
+  <path class="lb" d="M885,156 V226"/>
+  <text class="l" x="925" y="196">הודעות</text>
+
+  <!-- laptop zone -->
+  <rect class="zone" x="300" y="70" width="460" height="330" rx="14"/>
+  <text class="l" x="530" y="92">המחשב של צליל (מופעל ידנית: python bot.py)</text>
+  <rect class="code" x="350" y="110" width="360" height="120" rx="10"/>
+  <text class="t" x="530" y="138">bot/bot.py (קוד)</text>
+  <text class="s" x="530" y="162">שאלות קבועות, סיכום, אישור (is_approval)</text>
+  <text class="s" x="530" y="184">בדיקות קבועות אחרי המודל (valid, checked_answer)</text>
+  <text class="s" x="530" y="206">טיימר נטישה (24 שעות)</text>
+  <path class="lb" d="M796,262 H760 V170 H714"/>
+  <text class="l" x="772" y="320">polling</text>
+
+  <rect class="data" x="320" y="270" width="200" height="110" rx="10"/>
+  <text class="t" x="420" y="296">קבצים מקומיים</text>
+  <text class="s" x="420" y="318">sessions.json (מצב שיחות)</text>
+  <text class="s" x="420" y="338">profiles/ (פרופילים מאושרים)</text>
+  <text class="s" x="420" y="358">runs_log.csv (זמן ועלות)</text>
+  <path class="lb" d="M440,232 V266"/>
+
+  <rect class="data" x="540" y="270" width="200" height="110" rx="10"/>
+  <text class="t" x="640" y="300">מאגר הידע</text>
+  <text class="s" x="640" y="324">buying_guide.md</text>
+  <text class="s" x="640" y="346">54 סעיפים עם מקורות</text>
+  <path class="ln" d="M640,268 V234"/>
+  <text class="l" x="700" y="256">נטען בהפעלה</text>
+
+  <!-- Claude (left top) -->
+  <rect class="ai" x="30" y="110" width="230" height="120" rx="10"/>
+  <text class="t" x="145" y="140">Claude API (Anthropic)</text>
+  <text class="s" x="145" y="164">מודל claude-haiku-5-5</text>
+  <text class="s" x="145" y="186">חילוץ שדות למבנה קבוע</text>
+  <text class="s" x="145" y="208">ותשובה מתוך המדריך בלבד</text>
+  <path class="ln" d="M346,150 H264"/>
+  <text class="l" x="305" y="140">הודעה + מדריך</text>
+  <path class="ln" d="M264,192 H346"/>
+  <text class="l" x="305" y="214">JSON</text>
+
+  <!-- Apps Script + sheet (bottom) -->
+  <rect class="code" x="360" y="450" width="340" height="70" rx="10"/>
+  <text class="t" x="530" y="478">Google Apps Script (Web app)</text>
+  <text class="s" x="530" y="500">מאמת סוד משותף, כותב לפי chat_id</text>
+  <path class="ln" d="M530,232 V446"/>
+  <text class="l" x="610" y="430">POST אחרי כל הודעה</text>
+
+  <rect class="data" x="160" y="570" width="740" height="96" rx="12"/>
+  <text class="t" x="530" y="596">גיליון Google</text>
+  <rect class="ext" x="700" y="608" width="180" height="44" rx="8"/>
+  <text class="s" x="790" y="636">Requests (11 עמודות)</text>
+  <rect class="ext" x="510" y="608" width="170" height="44" rx="8"/>
+  <text class="s" x="595" y="636">לקוחות (בעברית)</text>
+  <rect class="ext" x="350" y="608" width="140" height="44" rx="8"/>
+  <text class="s" x="420" y="636">RunLog</text>
+  <rect class="ext" x="190" y="608" width="140" height="44" rx="8"/>
+  <text class="s" x="260" y="636">יומן</text>
+  <path class="ln" d="M530,522 V566"/>
+
+  <!-- consumers -->
+  <rect class="ext" x="30" y="450" width="230" height="70" rx="10"/>
+  <text class="t" x="145" y="478">תהליכים 2 ו-4</text>
+  <text class="s" x="145" y="500">קוראים שורות complete</text>
+  <path class="ln" d="M790,606 V545 H145 V524"/>
+  <text class="l" x="330" y="538">שורות complete</text>
+
+  <!-- legend -->
+  <rect class="ai" x="860" y="440" width="22" height="16" rx="3"/><text class="s" x="930" y="453">מודל AI</text>
+  <rect class="code" x="860" y="466" width="22" height="16" rx="3"/><text class="s" x="930" y="479">קוד</text>
+  <rect class="data" x="860" y="492" width="22" height="16" rx="3"/><text class="s" x="930" y="505">נתונים</text>
+  <rect class="ext" x="860" y="518" width="22" height="16" rx="3"/><text class="s" x="930" y="531">חיצוני</text>
+</svg>

@@ -11,7 +11,7 @@ const HEADERS = [
   'עודכן', 'מזהה לקוח', 'סטטוס',
   'תקציב מקסימלי (חובה)', 'סוג רכב (חובה)', 'הילוכים (חובה)',
   'מושבים', 'שנתון מינימלי', 'ק"מ מקסימלי', 'יצרנים', 'דגמים',
-  'גודל', 'סוג הנעה (חובה)', 'צבע', 'הערות', 'הודעה אחרונה', 'כל הודעות הלקוח'
+  'גודל', 'סוג הנעה (חובה)', 'צבע', 'הערות', 'הודעה אחרונה', 'כל הודעות הלקוח', 'מספר בקשה'
 ];
 // שמות וסדר בדיוק כמו בתוכנית הצוות. לא לשנות: תהליכים 2 ו-4 מחפשים עמודות לפי שם.
 const REQ_HEADERS = ['request_id', 'chat_id', 'created_at', 'budget_max', 'car_type', 'fuel',
@@ -28,8 +28,8 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    writeCustomers(ss, data);
     const requestId = data.request ? writeRequest(ss, data) : '';
+    writeCustomers(ss, data, requestId);
     if (data.run) {
       const runLog = getSheet(ss, 'RunLog', RUN_HEADERS, false);
       runLog.appendRow([data.run.run_id, '1', new Date(), 'request_id=' + requestId,
@@ -44,7 +44,7 @@ function doPost(e) {
 }
 
 // ---- לשונית "לקוחות": התצוגה בעברית ----
-function writeCustomers(ss, data) {
+function writeCustomers(ss, data, requestId) {
   const sheet = getSheet(ss, 'לקוחות', HEADERS, true);
   const p = data.profile || {};
   const list = v => (Array.isArray(v) ? v.join(', ') : (v || ''));
@@ -56,9 +56,10 @@ function writeCustomers(ss, data) {
     budget, must(p.vehicle_type), must(p.gearbox),
     p.seats || '', p.min_year || '', p.max_km || '',
     list(p.brands), list(p.models), p.size || '', must(p.fuel), p.color || '',
-    p.notes || '', data.last_message || '', data.all_messages || ''
+    p.notes || '', data.last_message || '', data.all_messages || '',
+    requestId || ''                       // עמודה 18: מספר הבקשה ב-Requests, כך שכל שיחה היא שורה משלה
   ];
-  const target = findRow(sheet, 2, data.chat_id);
+  const target = requestId ? findRow(sheet, 18, requestId) : findRow(sheet, 2, data.chat_id);
   sheet.getRange(target, 1, 1, row.length).setValues([row]);
 
   // צבעים: אדום לחובה חסרה, ירוק למלא
@@ -81,7 +82,17 @@ function writeRequest(ss, data) {
   }
   const r = data.request;
   const v = x => (x === undefined || x === null ? '' : x);
-  const target = findRow(sheet, 2, data.chat_id);
+  // כל שיחה (אחרי /start או /reset) מקבלת שורה משלה. הקשר שיחה ← request_id נשמר בתכונות הסקריפט,
+  // כך שאין צורך בעמודה נוספת ב-Requests (המבנה מוסכם עם תהליכים 2 ו-4).
+  const props = PropertiesService.getScriptProperties();
+  const convKey = r.conv_id ? 'conv_' + r.conv_id : null;
+  let target;
+  if (convKey) {
+    const rid = props.getProperty(convKey);
+    target = rid ? findRow(sheet, 1, rid) : sheet.getLastRow() + 1;
+  } else {
+    target = findRow(sheet, 2, data.chat_id);       // התנהגות ישנה, למי ששולח בלי conv_id
+  }
   const isNew = target > sheet.getLastRow();
   let requestId, createdAt;
   if (isNew) {
@@ -98,6 +109,7 @@ function writeRequest(ss, data) {
   sheet.getRange(target, 1, 1, row.length).setValues([row]);
   sheet.getRange(target, 2).setNumberFormat('@');
   sheet.getRange(target, 3).setNumberFormat('yyyy-mm-dd hh:mm');
+  if (isNew && convKey) props.setProperty(convKey, String(requestId));
   return requestId;
 }
 

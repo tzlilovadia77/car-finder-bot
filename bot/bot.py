@@ -196,9 +196,15 @@ def save_sessions() -> None:
 sessions: dict[int, dict] = load_sessions()
 
 
+def new_conv_id() -> str:
+    """מזהה לשיחה אחת (מתחדש ב-/start וב-/reset): כל שיחה מקבלת שורה משלה ב-Requests."""
+    return f"{int(time.time())}{os.urandom(2).hex()}"
+
+
 def blank() -> dict:
     return {"profile": {}, "summary_sent": False, "last_question": None,
-            "messages": [], "confirmed": False, "abandoned": False, "last_activity": 0.0}
+            "messages": [], "confirmed": False, "abandoned": False, "last_activity": 0.0,
+            "awaiting_approval": False, "conv_id": new_conv_id()}
 
 
 def profile_path(chat_id: int) -> Path:
@@ -276,6 +282,43 @@ def format_summary(profile: dict) -> str:
 
 
 # ---------------- שיחה עם Claude ----------------
+# ---------------- מדידת עלות וזמן (לסעיפים 8 ו-12 בדוח) ----------------
+# מחיר לפי מיליון טוקנים, בדולרים. לעדכן אם המחיר בעמוד התמחור של Anthropic משתנה.
+PRICE_IN, PRICE_OUT = 0.10, 0.50
+CACHE_WRITE_X, CACHE_READ_X = 1.25, 0.10      # מכפילים על מחיר הקלט: כתיבה למטמון / קריאה ממנו
+RUNS_LOG = HERE / "runs_log.csv"
+LAST_USAGE: dict = {}
+
+
+def record_usage(usage) -> None:
+    """שומר את כמות הטוקנים של הקריאה האחרונה ל-Claude ומחשב את העלות שלה."""
+    u = {
+        "input": getattr(usage, "input_tokens", 0) or 0,
+        "cache_write": getattr(usage, "cache_creation_input_tokens", 0) or 0,
+        "cache_read": getattr(usage, "cache_read_input_tokens", 0) or 0,
+        "output": getattr(usage, "output_tokens", 0) or 0,
+    }
+    u["cost_usd"] = (u["input"] * PRICE_IN + u["cache_write"] * PRICE_IN * CACHE_WRITE_X
+                     + u["cache_read"] * PRICE_IN * CACHE_READ_X + u["output"] * PRICE_OUT) / 1_000_000
+    LAST_USAGE.clear()
+    LAST_USAGE.update(u)
+
+
+def log_run(chat_id: int, seconds: float, errors: list) -> None:
+    """שורה לכל הודעה: מתי, כמה זמן לקח, כמה טוקנים ועלות. בלי תוכן ההודעה."""
+    new = not RUNS_LOG.exists()
+    try:
+        with RUNS_LOG.open("a", encoding="utf-8") as f:
+            if new:
+                f.write("time,chat_id,seconds,input,cache_write,cache_read,output,cost_usd,errors\n")
+            u = LAST_USAGE or {"input": 0, "cache_write": 0, "cache_read": 0, "output": 0, "cost_usd": 0}
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')},{chat_id},{seconds:.2f},{u['input']},"
+                    f"{u['cache_write']},{u['cache_read']},{u['output']},{u['cost_usd']:.6f},"
+                    f"{' '.join(errors)}\n")
+    except Exception as e:
+        log.warning("Could not write runs log: %s", type(e).__name__)
+
+
 async def extract(session: dict, text: str) -> dict:
     context = {
         "דרישות שכבר נאספו": session["profile"],
@@ -298,6 +341,7 @@ async def extract(session: dict, text: str) -> dict:
             "content": f"הקשר:\n{json.dumps(context, ensure_ascii=False)}\n\nהודעת הלקוח:\n{text}",
         }],
     )
+    record_usage(msg.usage)
     for block in msg.content:
         if block.type == "tool_use":
             return block.input
@@ -339,6 +383,7 @@ async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
     req_status = "incomplete" if missing else "complete"
     notes = all_messages if missing else (profile.get("notes") or all_messages)
     request = {
+        "conv_id": session.setdefault("conv_id", new_conv_id()),   # לא נכתב לגיליון; קובע לאיזו שורה לכתוב
         "budget_max": profile.get("budget_max"),
         "car_type": profile.get("vehicle_type"),
         "fuel": profile.get("fuel"),
@@ -387,8 +432,12 @@ async def reset(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    LAST_USAGE.clear()
+    started = time.perf_counter()
     await handle_message(update)
     session = get_session(update.effective_chat.id)
+    # זמן מהגעת ההודעה ועד שהבוט סיים לענות (בלי השמירה לגיליון)
+    log_run(update.effective_chat.id, time.perf_counter() - started, session.get("last_errors", []))
     save_sessions()
     await sync_sheet(update.effective_chat.id, session, update.message.text)
 
@@ -418,6 +467,9 @@ async def handle_message(update: Update):
     session.setdefault("messages", []).append(text)
     session["last_activity"] = time.time()
     session["abandoned"] = False          # הלקוח חזר: אותה שורה תתעדכן
+    # אישור נחשב רק כתגובה ישירה לסיכום: ההודעה הקודמת של הבוט חייבת להיות הסיכום
+    was_awaiting = session.get("awaiting_approval", False)
+    session["awaiting_approval"] = False
 
     try:
         data = await extract(session, text)
@@ -460,7 +512,11 @@ async def handle_message(update: Update):
         return
 
     # כל דרישות החובה קיימות
-    if is_approval(text) and session["summary_sent"] and not changed:
+    if is_approval(text) and session.get("confirmed") and not changed and not answer:
+        await update.message.reply_text("הדרישות כבר שמורות ✅ אפשר לשנות או להוסיף דברים, או /reset להתחלה חדשה.")
+        return
+
+    if is_approval(text) and was_awaiting and session["summary_sent"] and not changed:
         profile_path(chat_id).write_text(
             json.dumps(profile, ensure_ascii=False, indent=2), encoding="utf-8")
         session["last_question"] = None
@@ -470,10 +526,12 @@ async def handle_message(update: Update):
             "אפשר להוסיף או לשנות דברים בכל עת, או /reset להתחלה חדשה.")
         return
 
-    if data.get("user_asked_question") and not changed and session["summary_sent"]:
-        return  # ענינו על שאלה; הסיכום כבר אצל הלקוח
+    if data.get("user_asked_question") and not changed and session.get("confirmed"):
+        return  # הדרישות כבר מאושרות; ענינו על שאלה ואין מה לאשר שוב
 
+    # אחרי תשובה לשאלה שולחים שוב את הסיכום, כדי שהאישור הבא יהיה תגובה אליו
     session["summary_sent"] = True
+    session["awaiting_approval"] = True
     session["last_question"] = "הבוט שאל אם הסיכום נכון"
     await update.message.reply_text(format_summary(profile))
 

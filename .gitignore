@@ -1,0 +1,5 @@
+# Word backups and old drafts of the report stay on the computer only
+docs/report/*גיבוי*.docx
+docs/report/*(טיוטה).docx
+# Word lock files
+~$*
