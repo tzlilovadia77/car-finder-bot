@@ -3,3 +3,4 @@ profiles/
 sessions.json
 __pycache__/
 runs_log.csv
+*.log
