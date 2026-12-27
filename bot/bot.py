@@ -14,6 +14,7 @@ from pathlib import Path
 from anthropic import AsyncAnthropic
 from dotenv import load_dotenv
 from telegram import Update
+from telegram.error import BadRequest, Forbidden
 from telegram.ext import (Application, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
@@ -37,11 +38,11 @@ client = AsyncAnthropic()  # קורא את ANTHROPIC_API_KEY מהסביבה
 MANDATORY = {
     "budget_max": "מה התקציב המקסימלי שלך לקניית הרכב (בש\"ח)?",
     "vehicle_type": "איזה סוג רכב מתאים לך? קטן, משפחתי, סדאן או SUV. "
-                    "אם לא בטוח, שאל אותי ואסביר.",
+                    "אם לא בטוח, שאל אותי ואסביר. אפשר לבחור יותר מאחד.",
     "fuel": "איזה סוג הנעה? בנזין, היברידי, פלאג-אין, חשמלי או דיזל. "
-            "אם לא בטוח, שאל אותי ואסביר.",
+            "אם לא בטוח, שאל אותי ואסביר. אפשר לבחור יותר מאחד.",
     "gearbox": "איזה הילוכים אתה מעדיף? אוטומטי או ידני. "
-               "אם לא בטוח, שאל אותי ואסביר.",
+               "אם לא בטוח, שאל אותי ואסביר. אפשר לבחור יותר מאחד.",
 }
 MANDATORY_LABELS = {"budget_max": "תקציב", "vehicle_type": "סוג רכב", "fuel": "סוג הנעה",
                     "gearbox": "הילוכים"}
@@ -61,6 +62,12 @@ GEARBOX_HE = {"automatic": "אוטומטי", "manual": "ידני"}
 # הרשימות והטווחים לפי מסמך התיאום עם תהליך 4. אותו כתיב בדיוק.
 CAR_TYPES = ["קטן", "משפחתי", "סדאן", "SUV"]
 FUELS = ["בנזין", "היברידי", "פלאג-אין", "חשמלי", "דיזל"]
+# שאלות שאפשר לבחור בהן יותר מתשובה אחת
+MULTI = {"vehicle_type": CAR_TYPES, "fuel": FUELS, "gearbox": list(GEARBOX_HE)}
+
+
+def gearbox_he(text):
+    return ", ".join(GEARBOX_HE.get(v, v) for v in str(text or "").split(", ") if v)
 BUDGET_MIN, BUDGET_MAX = 20000, 1000000
 YEAR_MIN = 2000
 REJECT_MSG = {
@@ -78,18 +85,15 @@ def valid(key: str, val) -> bool:
     is_num = isinstance(val, (int, float)) and not isinstance(val, bool)
     if key == "budget_max":
         return is_num and BUDGET_MIN <= val <= BUDGET_MAX
-    if key == "vehicle_type":
-        return val in CAR_TYPES
-    if key == "fuel":
-        return val in FUELS
+    if key in MULTI:
+        values = val if isinstance(val, list) else [val]
+        return all(v in MULTI[key] for v in values)
     if key == "min_year":
         return is_num and YEAR_MIN <= val <= time.localtime().tm_year
     if key == "max_km":
         return is_num and val > 0
     if key == "seats":
         return is_num and 2 <= val <= 9
-    if key == "gearbox":
-        return val in GEARBOX_HE
     return True
 
 EXTRACT_TOOL = {
@@ -100,11 +104,23 @@ EXTRACT_TOOL = {
         "properties": {
             "budget_max": {"type": ["number", "null"],
                            "description": "תקציב מקסימלי בש\"ח כמספר מלא (150 אלף = 150000). null אם לא נאמר."},
-            "vehicle_type": {"type": ["string", "null"],
-                             "description": "סוג הרכב, רק אחד מ: קטן, משפחתי, סדאן, SUV "
-                                            "(ג'יפ/קרוסאובר/שטח = SUV, מיניוואן/סטיישן = משפחתי, רכב עירוני = קטן). "
-                                            "null אם לא נאמר או לא ברור."},
-            "gearbox": {"type": ["string", "null"], "enum": ["automatic", "manual", None]},
+            "vehicle_type": {
+                "type": ["array", "null"], "items": {"type": "string", "enum": CAR_TYPES},
+                "description": "כל סוגי הרכב שהלקוח מוכן לקבל (ג'יפ/קרוסאובר/שטח = SUV, "
+                               "מיניוואן/סטיישן = משפחתי, רכב עירוני = קטן). "
+                               "אם אמר שלא משנה לו: כל הערכים. null אם לא נאמר."},
+            "fuel": {
+                "type": ["array", "null"], "items": {"type": "string", "enum": FUELS},
+                "description": "כל סוגי ההנעה שהלקוח מוכן לקבל. "
+                               "אם אמר שלא משנה לו: כל הערכים. null אם לא נאמר."},
+            "gearbox": {
+                "type": ["array", "null"],
+                "items": {"type": "string", "enum": ["automatic", "manual"]},
+                "description": "אם אמר שלא משנה לו: שני הערכים. null אם לא נאמר."},
+            "add_options": {
+                "type": "boolean",
+                "description": "true רק אם הלקוח מוסיף אפשרות למה שכבר בחר ('גם ידני'). "
+                               "false אם הוא מחליף ('רק ידני') או אומר לראשונה."},
             "seats": {"type": ["integer", "null"]},
             "min_year": {"type": ["integer", "null"]},
             "max_km": {"type": ["integer", "null"]},
@@ -114,8 +130,6 @@ EXTRACT_TOOL = {
                                                      "'במקום...', 'רק...'). false אם הוא מוסיף ('גם...') או אם אמר אותם לראשונה."},
             "models": {"type": ["array", "null"], "items": {"type": "string"}},
             "size": {"type": ["string", "null"]},
-            "fuel": {"type": ["string", "null"],
-                     "description": "סוג הנעה/דלק, רק אחד מ: בנזין, היברידי, פלאג-אין, חשמלי, דיזל. null אם לא נאמר."},
             "color": {"type": ["string", "null"]},
             "notes": {"type": ["string", "null"],
                       "description": "כל דרישה אחרת שלא מתאימה לשדות (למשל: חיסכוני, תא מטען גדול)."},
@@ -143,7 +157,7 @@ SYSTEM = """אתה עוזר בבוט טלגרם שאוסף דרישות של א�
 - לעולם אל תמליץ על דגם מסוים ואל תמציא מחירים.
 - אל תעתיק לתשובה את שורות "מקור:" שבמדריך. הן לתיעוד שלנו, לא ללקוח.
 - מושבים/גודל/שנתון וכו' הם דרישות נוספות; לעולם אל תתעקש עליהן.
-- הילוכים: רק automatic (אוטומטי) או manual (ידני). אם לא נאמר במפורש, null.
+- הילוכים: automatic (אוטומטי), manual (ידני) או שניהם. אם לא נאמר, null.
 - לעולם אל תשתמש בלקוח במילים "חובה" או "רשות".
 - מספרים תמיד כמספר מלא: "בערך 100 אלף" = 100000.
 - סוג רכב וסוג הנעה רק מהרשימות שבכלי, באותו כתיב בדיוק."""
@@ -234,6 +248,11 @@ def merge(profile: dict, extracted: dict) -> list[str]:
             continue
         if key in ("budget_max", "min_year", "max_km", "seats"):
             val = int(val)
+        if key in MULTI:
+            chosen = set(val if isinstance(val, list) else [val])
+            if extracted.get("add_options"):     # "גם ידני" מצטרף למה שכבר נבחר
+                chosen |= set(str(profile.get(key) or "").split(", "))
+            val = ", ".join(v for v in MULTI[key] if v in chosen)
         if key in ("brands", "models"):
             if extracted.get("replace_brands_models"):
                 profile[key] = sorted(set(val))       # הלקוח החליף: הרשימה החדשה במקום הישנה
@@ -266,7 +285,7 @@ def format_summary(profile: dict) -> str:
     lines.append(f"• תקציב מקסימלי: {int(profile['budget_max']):,} ₪")
     lines.append(f"• סוג רכב: {profile['vehicle_type']}")
     lines.append(f"• סוג הנעה: {profile['fuel']}")
-    lines.append(f"• הילוכים: {GEARBOX_HE.get(profile['gearbox'], profile['gearbox'])}")
+    lines.append(f"• הילוכים: {gearbox_he(profile['gearbox'])}")
     extras = []
     for key, label in OPTIONAL_LABELS.items():
         val = profile.get(key)
@@ -353,20 +372,20 @@ SHEETS_URL = os.environ.get("SHEETS_WEBHOOK_URL", "")
 SHEETS_SECRET = os.environ.get("SHEETS_SECRET", "")
 
 
-def _post_sheet(payload: dict) -> None:
+def _post_sheet(payload: dict) -> dict:
     req = urllib.request.Request(
         SHEETS_URL,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={"Content-Type": "application/json; charset=utf-8"},
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
-        resp.read()
+        return json.loads(resp.read())
 
 
-async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
-    """שולח את מצב הלקוח לטבלה. כשל בשליחה לא מפיל את הבוט."""
+async def sync_sheet(chat_id: int, session: dict, last_message: str) -> int | None:
+    """שולח את מצב הלקוח לטבלה ומחזיר את מספר הבקשה. כשל בשליחה לא מפיל את הבוט."""
     if not SHEETS_URL:
-        return
+        return None
     profile = session["profile"]
     missing = missing_mandatory(profile)
     if session.get("confirmed"):
@@ -379,8 +398,8 @@ async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
         status = "ממתין לאישור"
     all_messages = " | ".join(session.get("messages", []))[-2000:]
     # שורת Requests במבנה המוסכם עם תהליכים 2 ו-4.
-    # complete = כל שדות החובה ידועים ועברו בדיקה; אחרת incomplete.
-    req_status = "incomplete" if missing else "complete"
+    # complete = הלקוח אישר את הסיכום. רק אז תהליך 2 מתחיל לחפש.
+    req_status = "complete" if session.get("confirmed") else "incomplete"
     notes = all_messages if missing else (profile.get("notes") or all_messages)
     request = {
         "conv_id": session.setdefault("conv_id", new_conv_id()),   # לא נכתב לגיליון; קובע לאיזו שורה לכתוב
@@ -389,7 +408,8 @@ async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
         "fuel": profile.get("fuel"),
         "min_year": profile.get("min_year"),
         "max_km": profile.get("max_km"),
-        "brands": ";".join(profile.get("brands", [])),
+        "brands": ", ".join(profile.get("brands", [])),
+        "gearbox": gearbox_he(profile.get("gearbox")),
         "notes": notes,
         "status": req_status,
     }
@@ -404,14 +424,18 @@ async def sync_sheet(chat_id: int, session: dict, last_message: str) -> None:
         "missing": [MANDATORY_LABELS[k] for k in missing],
         "last_message": last_message,
         "all_messages": all_messages,
-        "profile": {**profile, "gearbox": GEARBOX_HE.get(profile.get("gearbox"), profile.get("gearbox"))},
+        "profile": {**profile, "gearbox": gearbox_he(profile.get("gearbox"))},
         "request": request,
         "run": run,
     }
     try:
-        await asyncio.to_thread(_post_sheet, payload)
+        result = await asyncio.to_thread(_post_sheet, payload)
     except Exception as e:  # לא מדפיסים את הכתובת: היא חצי-סודית
         log.warning("Sheets sync failed: %s", type(e).__name__)
+        return None
+    if not result.get("ok"):
+        log.warning("Sheets refused the row: %s", result.get("error"))
+    return result.get("request_id")
 
 
 # ---------------- טלגרם ----------------
@@ -439,7 +463,12 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # זמן מהגעת ההודעה ועד שהבוט סיים לענות (בלי השמירה לגיליון)
     log_run(update.effective_chat.id, time.perf_counter() - started, session.get("last_errors", []))
     save_sessions()
-    await sync_sheet(update.effective_chat.id, session, update.message.text)
+    request_id = await sync_sheet(update.effective_chat.id, session, update.message.text)
+    if request_id and session.get("confirmed") and not session.get("number_sent"):
+        session["number_sent"] = True
+        save_sessions()
+        await update.message.reply_text(
+            f"מספר הבקשה שלך: {request_id}. כשנמצא רכבים מתאימים, נשלח לך אותם כאן.")
 
 
 async def abandon_watcher():
@@ -456,8 +485,64 @@ async def abandon_watcher():
                 await sync_sheet(chat_id, s, s["messages"][-1])
 
 
+# ---------------- חלק ב: שליחת הכרטיסיות של תהליך 3 ----------------
+# בלשונית Matches כל התאמה עוברת: pending (תהליך 2 מצא) ← ready (תהליך 3 הכין כרטיסייה) ← sent (הבוט שלח)
+SEND_EVERY = 60               # כל כמה שניות לבדוק אם יש כרטיסיות מוכנות
+card_status: dict[str, str] = {}   # מה כבר טופל בהרצה הזו, כדי לא לשלוח פעמיים אם הסימון בגיליון נכשל
+
+
+def sheet_version() -> int:
+    """גרסת הסקריפט שפורסם בגיליון. סקריפט ישן לא מכיר את הפעולות של חלק ב, ולכן לא פונים אליו."""
+    try:
+        with urllib.request.urlopen(SHEETS_URL, timeout=30) as resp:
+            return int(json.loads(resp.read()).get("version", 0))
+    except (ValueError, AttributeError):   # דף שגיאה במקום JSON
+        return 0
+
+
+async def send_ready_cards(bot) -> None:
+    answer = await asyncio.to_thread(
+        _post_sheet, {"secret": SHEETS_SECRET, "action": "take", "status": "ready"})
+    if not answer.get("ok"):
+        log.warning("Sheets refused to give the cards: %s", answer.get("error"))
+        return
+    for m in answer["rows"]:
+        key = f"{m['request_id']}_{m['listing_id']}"
+        if key not in card_status:
+            text = f"מצאנו רכב שמתאים לבקשה שלך (מספר {m['request_id']}):\n\n{m['message_text']}"
+            try:
+                await bot.send_message(chat_id=int(m["chat_id"]), text=text[:4096])
+                card_status[key] = "sent"
+            except (Forbidden, BadRequest, ValueError) as e:   # חסם את הבוט, או שאין צ'אט כזה: לא מנסים שוב
+                card_status[key] = "failed"
+                log.warning("Card %s was not sent: %s", key, type(e).__name__)
+            except Exception as e:                             # תקלה זמנית: ננסה שוב בעוד דקה
+                log.warning("Card %s will be sent later: %s", key, type(e).__name__)
+                continue
+        await asyncio.to_thread(_post_sheet, {
+            "secret": SHEETS_SECRET, "action": "update", "request_id": m["request_id"],
+            "listing_id": m["listing_id"], "set": {"message_status": card_status[key]}})
+
+
+async def card_watcher(app: Application):
+    """כל דקה שולח ללקוחות את הכרטיסיות שמוכנות."""
+    version = 0
+    while SHEETS_URL:
+        await asyncio.sleep(SEND_EVERY)
+        try:
+            if version < 2:
+                version = await asyncio.to_thread(sheet_version)
+            if version < 2:
+                log.warning("The new script is not deployed in the sheet yet, so no cards are sent")
+                continue
+            await send_ready_cards(app.bot)
+        except Exception as e:  # אין אינטרנט, או שהגיליון לא ענה. לא מדפיסים את הכתובת
+            log.warning("Checking for cards failed: %s", type(e).__name__)
+
+
 async def post_init(app: Application):
     app.bot_data["watcher"] = asyncio.create_task(abandon_watcher())
+    app.bot_data["cards"] = asyncio.create_task(card_watcher(app))
 
 
 async def handle_message(update: Update):

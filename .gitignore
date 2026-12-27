@@ -3,3 +3,5 @@ docs/report/*גיבוי*.docx
 docs/report/*(טיוטה).docx
 # Word lock files
 ~$*
+
+*.pem
