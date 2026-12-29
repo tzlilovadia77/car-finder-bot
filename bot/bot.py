@@ -23,6 +23,7 @@ load_dotenv(HERE / ".env")
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
+SITE_URL = "https://car-site.smartcar-bgu.workers.dev"   # האתר של הצוות: שם הלקוח רואה את הרכבים
 PROFILES = HERE / "profiles"
 PROFILES.mkdir(exist_ok=True)
 
@@ -468,7 +469,8 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         session["number_sent"] = True
         save_sessions()
         await update.message.reply_text(
-            f"מספר הבקשה שלך: {request_id}. כשנמצא רכבים מתאימים, נשלח לך אותם כאן.")
+            f"מספר הבקשה שלך: {request_id}\n"
+            f"כשיימצאו רכבים מתאימים, אפשר יהיה לראות אותם באתר עם המספר הזה:\n{SITE_URL}")
 
 
 async def abandon_watcher():
@@ -486,7 +488,9 @@ async def abandon_watcher():
 
 
 # ---------------- חלק ב: שליחת הכרטיסיות של תהליך 3 ----------------
-# בלשונית Matches כל התאמה עוברת: pending (תהליך 2 מצא) ← ready (תהליך 3 הכין כרטיסייה) ← sent (הבוט שלח)
+# הלקוח רואה את הכרטיסיות באתר, לפי מספר הבקשה. לכן השליחה בטלגרם כבויה, וההתאמות נשארות במצב ready.
+# בלשונית Matches כל התאמה עוברת: pending (תהליך 2 מצא) ← ready (תהליך 3 הכין כרטיסייה, והאתר מציג אותה)
+SEND_CARDS_IN_TELEGRAM = False   # True מחזיר את השליחה בטלגרם, ואז המצב הופך ל-sent
 SEND_EVERY = 60               # כל כמה שניות לבדוק אם יש כרטיסיות מוכנות
 card_status: dict[str, str] = {}   # מה כבר טופל בהרצה הזו, כדי לא לשלוח פעמיים אם הסימון בגיליון נכשל
 
@@ -542,7 +546,8 @@ async def card_watcher(app: Application):
 
 async def post_init(app: Application):
     app.bot_data["watcher"] = asyncio.create_task(abandon_watcher())
-    app.bot_data["cards"] = asyncio.create_task(card_watcher(app))
+    if SEND_CARDS_IN_TELEGRAM:
+        app.bot_data["cards"] = asyncio.create_task(card_watcher(app))
 
 
 async def handle_message(update: Update):
